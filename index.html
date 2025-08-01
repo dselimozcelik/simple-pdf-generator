@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple PDF Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 20px;
+            line-height: 1.5;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        input, textarea, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        textarea {
+            height: 80px;
+            resize: vertical;
+        }
+        
+        button {
+            background: #007cba;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        button:hover {
+            background: #005a8b;
+        }
+        
+        .preview {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 20px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        
+        .message {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <h1>PDF Generator Demo</h1>
+    <p>Change the data below and generate PDFs to see how the content changes.</p>
+
+    <form id="pdfForm">
+        <div class="form-group">
+            <label for="title">Document Title:</label>
+            <input type="text" id="title" value="Sample Report">
+        </div>
+
+        <div class="form-group">
+            <label for="name">Name:</label>
+            <input type="text" id="name" value="John Doe">
+        </div>
+
+        <div class="form-group">
+            <label for="email">Email:</label>
+            <input type="email" id="email" value="john@example.com">
+        </div>
+
+        <div class="form-group">
+            <label for="date">Date:</label>
+            <input type="date" id="date">
+        </div>
+
+        <div class="form-group">
+            <label for="category">Category:</label>
+            <select id="category">
+                <option value="Report">Report</option>
+                <option value="Invoice">Invoice</option>
+                <option value="Letter">Letter</option>
+                <option value="Certificate">Certificate</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="content">Content:</label>
+            <textarea id="content">This is sample content for the PDF document. You can change this text and generate a new PDF to see the changes reflected in the output.</textarea>
+        </div>
+
+        <button type="button" onclick="generatePDF()">Generate PDF</button>
+        <button type="button" onclick="randomData()">Fill Random Data</button>
+        <button type="button" onclick="clearForm()">Clear Form</button>
+    </form>
+
+    <div id="message"></div>
+
+    <div class="preview">
+        <strong>Preview (what will be in the PDF):</strong>
+        <div id="previewContent"></div>
+    </div>
+
+    <script>
+        // Set today's date
+        document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+        function showMessage(text, isSuccess = true) {
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = text;
+            messageEl.className = `message ${isSuccess ? 'success' : 'error'}`;
+            setTimeout(() => messageEl.textContent = '', 3000);
+        }
+
+        function updatePreview() {
+            const title = document.getElementById('title').value;
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const date = document.getElementById('date').value;
+            const category = document.getElementById('category').value;
+            const content = document.getElementById('content').value;
+
+            const preview = `Title: ${title}
+Name: ${name}
+Email: ${email}
+Date: ${date}
+Category: ${category}
+
+Content:
+${content}`;
+
+            document.getElementById('previewContent').textContent = preview;
+        }
+
+        function generatePDF() {
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+
+                // Get form values
+                const title = document.getElementById('title').value;
+                const name = document.getElementById('name').value;
+                const email = document.getElementById('email').value;
+                const date = document.getElementById('date').value;
+                const category = document.getElementById('category').value;
+                const content = document.getElementById('content').value;
+
+                // Add content to PDF
+                doc.setFontSize(20);
+                doc.text(title, 20, 30);
+
+                doc.setFontSize(12);
+                doc.text(`Category: ${category}`, 20, 50);
+                doc.text(`Date: ${date}`, 20, 60);
+                doc.text(`Name: ${name}`, 20, 70);
+                doc.text(`Email: ${email}`, 20, 80);
+
+                doc.text('Content:', 20, 100);
+                const splitContent = doc.splitTextToSize(content, 170);
+                doc.text(splitContent, 20, 110);
+
+                // Generate filename with timestamp
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+                const filename = `${title.replace(/[^a-zA-Z0-9]/g, '_')}_${timestamp}.pdf`;
+
+                doc.save(filename);
+                showMessage(`PDF "${filename}" generated successfully!`);
+
+            } catch (error) {
+                showMessage(`Error: ${error.message}`, false);
+            }
+        }
+
+        function randomData() {
+            const titles = ['Weekly Report', 'Project Update', 'Meeting Notes', 'Task Summary'];
+            const names = ['Alice Johnson', 'Bob Smith', 'Carol Wilson', 'David Brown'];
+            const categories = ['Report', 'Invoice', 'Letter', 'Certificate'];
+            const contents = [
+                'This week we completed the initial phase of the project.',
+                'All tasks have been reviewed and approved by the team.',
+                'The meeting covered important updates and next steps.',
+                'Progress has been steady with no major issues reported.'
+            ];
+
+            document.getElementById('title').value = titles[Math.floor(Math.random() * titles.length)];
+            document.getElementById('name').value = names[Math.floor(Math.random() * names.length)];
+            document.getElementById('email').value = document.getElementById('name').value.toLowerCase().replace(' ', '.') + '@example.com';
+            document.getElementById('category').value = categories[Math.floor(Math.random() * categories.length)];
+            document.getElementById('content').value = contents[Math.floor(Math.random() * contents.length)];
+
+            updatePreview();
+            showMessage('Random data filled!');
+        }
+
+        function clearForm() {
+            document.getElementById('title').value = '';
+            document.getElementById('name').value = '';
+            document.getElementById('email').value = '';
+            document.getElementById('date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('category').selectedIndex = 0;
+            document.getElementById('content').value = '';
+            updatePreview();
+            showMessage('Form cleared!');
+        }
+
+        // Update preview when form changes
+        document.getElementById('pdfForm').addEventListener('input', updatePreview);
+
+        // Initial preview
+        updatePreview();
+    </script>
+</body>
+</html> 
